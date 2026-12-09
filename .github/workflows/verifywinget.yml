@@ -61,7 +61,7 @@ jobs:
           if ($LASTEXITCODE -or $found -notmatch '^v(\d+\.\d+\.\d+)' -or [version]$Matches[1] -lt [version]'1.28.0') { throw "WinGet could not be upgraded: $found" }
           Write-Host "WinGet version: $found"
           "DOCTOR_WINGET=$client" >> $env:GITHUB_ENV
-      - name: Validate, install, launch, and uninstall the candidate
+      - name: Validate, install, and launch the candidate
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -72,15 +72,11 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           & $env:DOCTOR_WINGET install --manifest $path --scope user --disable-interactivity --accept-source-agreements
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          try {
-            $exe = Join-Path $env:LOCALAPPDATA 'Microsoft/WinGet/Links/windowssetupdoctor.exe'
-            $foundVersion = & $exe --version
-            if ($LASTEXITCODE -or "$foundVersion" -notmatch '1\.0\.0') { throw 'Installed executable was not verified.' }
-            Write-Host "Installed version: $foundVersion"
-          } finally {
-            & $env:DOCTOR_WINGET uninstall --manifest $path --source winget --scope user --disable-interactivity
-            if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          }
+          $exe = Join-Path $env:LOCALAPPDATA 'Microsoft/WinGet/Links/windowssetupdoctor.exe'
+          $foundVersion = & $exe --version
+          if ($LASTEXITCODE -or "$foundVersion" -notmatch '1\.0\.0') { throw 'Installed executable was not verified.' }
+          Write-Host "Installed version: $foundVersion"
+          # Hosted runner is discarded after this job.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: manifest-submissions

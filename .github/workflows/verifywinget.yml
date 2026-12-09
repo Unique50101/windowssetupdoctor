@@ -1,0 +1,73 @@
+name: Verify WinGet submission
+on:
+  push:
+    branches: [main]
+    paths:
+      - packages/windows/**
+      - .github/workflows/verifywinget.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  local-manifest:
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Generate manifest from the verified public release
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -Force -ItemType Directory 'published' | Out-Null
+          gh release download v1.0.0 -p '*.zip' -p 'SHA256SUMS.txt' --dir published
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          foreach ($line in Get-Content published/SHA256SUMS.txt) {
+            if ($line -match '^([a-f0-9]{64})  ([a-zA-Z0-9.]+\.zip)$') {
+              $expected, $name = $Matches[1], $Matches[2]
+              if ((Get-FileHash (Join-Path published $name)).Hash -ne $expected) { throw "Checksum mismatch: $name" }
+            }
+          }
+          python packages/windows/generate.py --version 1.0.0 --x64-zip published/windowssetupdoctor.windows.x64.zip --arm64-zip published/windowssetupdoctor.windows.arm64.zip --out submissions
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Check WinGet availability on the disposable runner
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
+            Install-Module Microsoft.WinGet.Client -Scope CurrentUser -Repository PSGallery -Force
+            Import-Module Microsoft.WinGet.Client
+            Repair-WinGetPackageManager -AllUsers -Latest
+          }
+          winget --version
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Validate, install, launch, and uninstall the candidate
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $path = (Resolve-Path 'submissions/winget/manifests/u/UniqueOSS/WindowsSetupDoctor/1.0.0').Path
+          winget validate --manifest $path
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          winget settings --enable LocalManifestFiles
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          winget install --manifest $path --scope user --disable-interactivity --accept-source-agreements
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          try {
+            $exe = Join-Path $env:LOCALAPPDATA 'Microsoft/WinGet/Links/windowssetupdoctor.exe'
+            $foundVersion = & $exe --version
+            if ($LASTEXITCODE -or "$foundVersion" -notmatch '1\.0\.0') { throw 'Installed executable was not verified.' }
+          } finally {
+            winget uninstall --id UniqueOSS.WindowsSetupDoctor --exact --scope user --disable-interactivity
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: manifest-submissions
+          path: submissions/
+          if-no-files-found: error

@@ -1,0 +1,103 @@
+name: Build and verify Windows Setup Doctor
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: Publish the tested build to GitHub Releases
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.26.x'
+          cache: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Verify source
+        shell: pwsh
+        run: |
+          go test -v ./...
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          go vet ./...
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node --test ./extension/test/extension.test.js
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          npm --prefix packages/npm test
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:PYTHONPATH = (Resolve-Path 'packages/python/src').Path
+          python -m unittest discover -s packages/python/tests
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Run the reusable Windows action
+        id: self
+        uses: ./
+      - name: Verify the reusable action output
+        shell: pwsh
+        env:
+          SCAN_REPORT: ${{ steps.self.outputs.report }}
+        run: |
+          $report = Get-Content -LiteralPath $env:SCAN_REPORT -Raw | ConvertFrom-Json
+          if ($report.schemaVersion -ne 1 -or $report.platform -ne 'windows') { throw 'Invalid reusable action output.' }
+      - name: Build and smoke-test release files
+        shell: pwsh
+        run: ./scripts/package.ps1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: windows-release
+          path: dist/release/*
+          if-no-files-found: error
+          retention-days: 14
+
+  publish-github:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_release && github.ref == 'refs/heads/main' && github.repository == 'Unique50101/windowssetupdoctor'
+    needs: windows
+    runs-on: windows-2025
+    timeout-minutes: 7
+    permissions:
+      contents: write
+    concurrency:
+      group: publish-windowssetupdoctor
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: windows-release
+          path: release
+      - name: Publish the verified assets
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = (Get-Content extension/package.json -Raw | ConvertFrom-Json).version
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'A stable semantic version is required.' }
+          $assets = Get-ChildItem release -File | Select-Object -ExpandProperty FullName
+          if ($assets.Count -ne 5) { throw 'Expected two ZIPs, two VSIX packages, and checksums.' }
+          foreach ($line in Get-Content release/SHA256SUMS.txt) {
+            if ($line -notmatch '^([0-9a-f]{64})  ([a-zA-Z0-9.]+)$') { throw "Malformed checksum: $line" }
+            $expected, $name = $Matches[1], $Matches[2]
+            if ((Get-FileHash (Join-Path release $name) -Algorithm SHA256).Hash -ne $expected) { throw "Checksum mismatch: $name" }
+          }
+          gh release create "v$version" @assets --target $env:GITHUB_SHA --title "Windows Setup Doctor $version" --notes-file extension/CHANGELOG.md
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }

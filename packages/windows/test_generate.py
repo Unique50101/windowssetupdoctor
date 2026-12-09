@@ -1,0 +1,61 @@
+import hashlib
+import json
+from pathlib import Path
+import struct
+from tempfile import TemporaryDirectory
+import unittest
+import xml.etree.ElementTree as ET
+import zipfile
+
+from generate import generate
+
+
+def make_zip(path, arch, bad_filename=None):
+    binary = bytearray(80)
+    binary[0:2] = b"MZ"
+    struct.pack_into("<I", binary, 60, 64)
+    binary[64:68] = b"PE\x00\x00"
+    struct.pack_into("<H", binary, 68, arch)
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr("windowssetupdoctor.exe", binary)
+        if bad_filename:
+            archive.writestr(bad_filename, b"")
+
+
+class ManifestTests(unittest.TestCase):
+    def test_reuses_published_asset_names_and_checksums(self):
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            x64 = root / "cli-x64.zip"
+            arm64 = root / "cli-arm64.zip"
+            make_zip(x64, 0x8664)
+            make_zip(arm64, 0xAA64)
+            generate("1.0.0", x64, arm64, root)
+            scoop = json.loads((root / "scoop/bucket/windowssetupdoctor.json").read_text())
+            winget = next(root.glob("winget/**/*.installer.yaml")).read_text()
+            choco = (root / "chocolatey/tools/chocolateyinstall.ps1").read_text()
+            self.assertEqual(scoop["bin"], "windowssetupdoctor.exe")
+            for path, arch in [(x64, "64bit"), (arm64, "arm64")]:
+                digest = hashlib.sha256(path.read_bytes()).hexdigest()
+                url = "https://github.com/Unique50101/windowssetupdoctor/releases/download/v1.0.0/" + path.name
+                self.assertEqual(scoop["architecture"][arch], {"url": url, "hash": digest})
+                self.assertIn(url, winget)
+                self.assertIn(digest.upper(), winget)
+                self.assertIn(url, choco)
+                self.assertIn(digest, choco)
+            ET.parse(root / "chocolatey/windowssetupdoctor.nuspec")
+
+    def test_rejects_wrong_arch_and_unsafe_paths(self):
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            x64 = root / "cli-x64.zip"
+            arm64 = root / "cli-arm64.zip"
+            make_zip(x64, 0xAA64)
+            make_zip(arm64, 0xAA64)
+            with self.assertRaisesRegex(ValueError, "wrong architecture"):
+                generate("1.0.0", x64, arm64, root)
+            make_zip(x64, 0x8664, "../not-normal")
+            with self.assertRaisesRegex(ValueError, "Unexpected"):
+                generate("1.0.0", x64, arm64, root)
+            with self.assertRaisesRegex(ValueError, "stable version"):
+                generate("1.0.0-beta", x64, arm64, root)

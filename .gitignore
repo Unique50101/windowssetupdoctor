@@ -1,0 +1,12 @@
+/dist/
+/extension/bin/
+/packages/npm/native/
+**/node_modules/
+**/__pycache__/
+**/.pytest_cache/
+*.egg-info/
+*.vsix
+*.exe
+*.coverage
+/packages/python/build/
+/packages/python/dist/

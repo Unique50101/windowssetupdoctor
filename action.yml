@@ -1,0 +1,65 @@
+name: Windows Setup Doctor by UniqueOSS
+description: Check a Windows CI runner for Python and Node setup mismatches without changing the workspace.
+branding:
+  icon: activity
+  color: blue
+
+inputs:
+  path:
+    description: Path to scan within the checked out project.
+    default: .
+  fail-on:
+    description: Threshold (none, warning, error) for failing the action.
+    default: none
+outputs:
+  report:
+    description: Location of the redacted JSON report on the runner.
+    value: ${{ steps.scan.outputs.report }}
+
+runs:
+  using: composite
+  steps:
+    - name: Verify platform
+      if: runner.os != 'Windows'
+      shell: pwsh
+      run: throw 'Windows Setup Doctor requires a Windows runner.'
+    - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+      with:
+        go-version: '1.26.x'
+        cache: false
+    - name: Diagnose Windows setup
+      id: scan
+      shell: pwsh
+      env:
+        DOCTOR_PATH: ${{ inputs.path }}
+        DOCTOR_FAIL_ON: ${{ inputs.fail-on }}
+      run: |
+        $ErrorActionPreference = 'Stop'
+        if ($env:DOCTOR_FAIL_ON -cnotin @('none','warning','error')) { throw 'Invalid fail-on value.' }
+        if ([IO.Path]::IsPathRooted($env:DOCTOR_PATH)) { throw 'Path must be relative to GITHUB_WORKSPACE.' }
+        $project = (Resolve-Path -LiteralPath (Join-Path $env:GITHUB_WORKSPACE $env:DOCTOR_PATH)).ProviderPath
+        $relative = [IO.Path]::GetRelativePath($env:GITHUB_WORKSPACE, $project)
+        if ($relative -eq '..' -or $relative.StartsWith('..\') -or [IO.Path]::IsPathRooted($relative)) { throw 'Path is outside GITHUB_WORKSPACE.' }
+        $report = Join-Path $env:RUNNER_TEMP "windowssetupdoctor-$([guid]::NewGuid()).json"
+        $exe = "$report.exe"
+        Push-Location $env:GITHUB_ACTION_PATH
+        try {
+          $env:CGO_ENABLED = '0'
+          go build -trimpath -buildvcs=false -o $exe ./cmd/windows-setup-doctor
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        } finally {
+          Pop-Location
+        }
+        try {
+          $nativeArgs = @('scan', '--workspace', $project, '--format', 'json', '--redact')
+          if ($env:DOCTOR_FAIL_ON -ne 'none') { $nativeArgs += @('--fail-on', $env:DOCTOR_FAIL_ON) }
+          $output = & $exe @nativeArgs
+          $code = $LASTEXITCODE
+          if ($output) {
+            $output -join "`n" | Set-Content -LiteralPath $report -Encoding utf8
+            "report=$report" >> $env:GITHUB_OUTPUT
+          }
+          exit $code
+        } finally {
+          Remove-Item -LiteralPath $exe -Force -ErrorAction SilentlyContinue
+        }

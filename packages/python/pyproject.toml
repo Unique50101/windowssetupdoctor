@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=77", "wheel>=0.43"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "windowssetupdoctor"
+version = "1.0.0"
+description = "Python API for reading Windows Setup Doctor reports and running the local native scanner"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [{ name = "UniqueOSS" }]
+keywords = ["windows", "diagnostics", "setup", "vscode"]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/Unique50101/windowssetupdoctor"
+Issues = "https://github.com/Unique50101/windowssetupdoctor/issues"
+
+[project.scripts]
+windowssetupdoctorpy = "windows_setup_doctor.__main__:main"
+
+[tool.setuptools.package-data]
+windows_setup_doctor = ["py.typed"]

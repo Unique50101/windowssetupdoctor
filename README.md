@@ -8,7 +8,7 @@ For example, a virtual environment picked in the editor and a different Python f
 
 ## Use it
 
-- **VS Code:** install a Windows-compatible VSIX from [GitHub Releases](https://github.com/Unique50101/windowssetupdoctor/releases), open a trusted local folder, and run **Windows Setup Doctor: Check Workspace** from the command palette.
+- **VS Code:** install a Windows-compatible VSIX from [GitHub Releases](https://github.com/Unique50101/windowssetupdoctor/releases), open a trusted local folder, and run **Windows Setup Doctor: Scan Setup** from the command palette.
 - **PowerShell:** extract the Windows ZIP for your processor. Open the project folder and run the executable by its full path; it does not require Python or Node.
 
 ```powershell
@@ -33,7 +33,7 @@ With Go and Node installed (build tools only):
 ```powershell
 go test ./...
 go build -trimpath -o windowssetupdoctor.exe ./cmd/windows-setup-doctor
-node --test extension/test
+node --test extension/test/extension.test.js
 ```
 
 The executable targets local Windows machines. A non-Windows build is useful for testing and is not a supported Windows diagnosis. [Release process and verification](docs/distribution.md) covers Windows validation and packaging.
@@ -41,3 +41,16 @@ The executable targets local Windows machines. A non-Windows build is useful for
 ## Project
 
 Maintained by [UniqueOSS](https://uniqueoss.com/). [Report a problem](https://github.com/Unique50101/windowssetupdoctor/issues) with a redacted report and the Windows, VS Code, and tool versions you tested. Licensed under the [MIT License](LICENSE).
+
+## Use in GitHub Actions
+
+On a Windows runner, after checking out the project, run the same analyzer with redacted output. Pin to a verified release tag or full commit once one is available.
+
+```yaml
+- uses: Unique50101/windowssetupdoctor@main
+  id: setup-doctor
+  with:
+    fail-on: warning
+```
+
+The optional `report` output is a path to a JSON file on the runner, not a public link.

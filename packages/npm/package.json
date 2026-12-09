@@ -1,0 +1,16 @@
+{
+  "name": "@uniqueoss/windowssetupdoctor",
+  "version": "1.0.0",
+  "description": "Read-only Windows workspace diagnostics for Node.js callers and terminals",
+  "license": "MIT",
+  "homepage": "https://github.com/Unique50101/windowssetupdoctor",
+  "repository": {"type":"git","url":"git+https://github.com/Unique50101/windowssetupdoctor.git","directory":"packages/npm"},
+  "type": "module",
+  "exports": {".": {"types":"./index.d.ts","import":"./index.mjs"}},
+  "bin": {"windowssetupdoctor":"./bin/doctor.mjs"},
+  "files": ["bin/doctor.mjs","index.mjs","index.d.ts","native/","README.md","LICENSE"],
+  "scripts": {"test": "node --test"},
+  "engines": {"node": ">=20"},
+  "publishConfig": {"access":"public"},
+  "keywords": ["windows","diagnostics","python","node","path","vscode"]
+}

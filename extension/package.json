@@ -1,0 +1,35 @@
+{
+  "name": "windowssetupdoctor",
+  "displayName": "Windows Setup Doctor",
+  "description": "Diagnose Python, Node and Windows PATH mismatches in your project without changing settings or sending data.",
+  "publisher": "uniqueoss",
+  "version": "1.0.0",
+  "license": "MIT",
+  "icon": "media/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Unique50101/windowssetupdoctor.git",
+    "directory": "extension"
+  },
+  "homepage": "https://github.com/Unique50101/windowssetupdoctor",
+  "bugs": { "url": "https://github.com/Unique50101/windowssetupdoctor/issues" },
+  "engines": { "vscode": "^1.85.0" },
+  "categories": ["Other"],
+  "keywords": ["windows", "setup", "python", "node", "path", "diagnostics"],
+  "main": "./extension.js",
+  "extensionKind": ["ui"],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Scanning is disabled in Restricted Mode."
+    }
+  },
+  "contributes": {
+    "commands": [
+      { "command": "windowsSetupDoctor.scan", "title": "Scan Setup", "category": "Windows Setup Doctor" },
+      { "command": "windowsSetupDoctor.showOutput", "title": "Show Diagnostic Log", "category": "Windows Setup Doctor" }
+    ]
+  },
+  "scripts": { "test": "node --test" },
+  "galleryBanner": { "color": "#101622", "theme": "dark" }
+}

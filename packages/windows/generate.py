@@ -16,7 +16,7 @@ ID = "UniqueOSS.WindowsSetupDoctor"
 NAME = "Windows Setup Doctor"
 DESCRIPTION = "Read-only diagnostics for Python and Node.js setup problems on Windows."
 TAGS = ("windows", "diagnostics", "python", "nodejs", "vscode")
-SCHEMA = "1.9.0"
+SCHEMA = "1.28.0"
 
 
 def check_zip(path: Path, machine: int) -> None:

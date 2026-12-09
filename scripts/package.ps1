@@ -25,6 +25,8 @@ foreach ($target in $targets) {
     $stage = New-Item -ItemType Directory -Path "dist/staging/$arch/extension" -Force
     $bin = Join-Path $standalone.FullName 'windowssetupdoctor.exe'
     Run go @('build', '-trimpath', '-buildvcs=false', '-ldflags', "-s -w -X main.version=$version", '-o', $bin, './cmd/windows-setup-doctor')
+    $gui = Join-Path $standalone.FullName 'WindowsSetupDoctorApp.exe'
+    Run go @('build', '-trimpath', '-buildvcs=false', '-ldflags', '-H=windowsgui -s -w', '-o', $gui, './desktop')
     Copy-Item LICENSE,README.md $standalone.FullName
     Compress-Archive -Path "$($standalone.FullName)/*" -DestinationPath (Join-Path $dest.FullName "windowssetupdoctor.windows.$arch.zip") -Force
     foreach ($name in @('extension.js','report.js','README.md','CHANGELOG.md','LICENSE','package.json','.vscodeignore','media')) {
@@ -43,6 +45,7 @@ foreach ($target in $targets) {
         # Run the *packaged* executable on Windows, not just the build output.
         $unpacked = New-Item -ItemType Directory -Path 'dist/smoketest' -Force
         Expand-Archive -Path (Join-Path $dest.FullName "windowssetupdoctor.windows.$arch.zip") -DestinationPath $unpacked.FullName -Force
+        if (-not (Test-Path (Join-Path $unpacked.FullName 'WindowsSetupDoctorApp.exe') -PathType Leaf)) { throw 'Missing desktop binary.' }
         $shipped = Join-Path $unpacked.FullName 'windowssetupdoctor.exe'
         $printed = & $shipped --version
         if ($LASTEXITCODE -or "$printed" -notmatch [regex]::Escape($version)) { throw 'Version check failed.' }

@@ -18,6 +18,8 @@ For example, a virtual environment picked in the editor and a different Python f
 & "C:\Tools\windowssetupdoctor.exe" scan --workspace . --format json --redact
 ```
 
+The same ZIP includes `WindowsSetupDoctorApp.exe`. Keep it beside the CLI and double-click it for the [desktop interface](desktop/README.md).
+
 The release page and [distribution guide](docs/distribution.md) distinguish installable downloads from planned channels. If no release is listed yet, see the build instructions below.
 
 ## What to expect

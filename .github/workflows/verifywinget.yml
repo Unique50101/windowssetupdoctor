@@ -40,7 +40,9 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
+          $command = Get-Command winget -ErrorAction SilentlyContinue
+          $installed = if ($command) { (& winget --version | Select-Object -First 1).Trim() } else { '' }
+          if ($installed -notmatch '^v(\d+\.\d+\.\d+)' -or [version]$Matches[1] -lt [version]'1.28.0') {
             Install-Module Microsoft.WinGet.Client -Scope CurrentUser -Repository PSGallery -Force
             Import-Module Microsoft.WinGet.Client
             Repair-WinGetPackageManager -AllUsers -Latest

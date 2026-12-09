@@ -43,29 +43,41 @@ jobs:
           $command = Get-Command winget -ErrorAction SilentlyContinue
           $installed = if ($command) { (& winget --version | Select-Object -First 1).Trim() } else { '' }
           if ($installed -notmatch '^v(\d+\.\d+\.\d+)' -or [version]$Matches[1] -lt [version]'1.28.0') {
-            Install-Module Microsoft.WinGet.Client -Scope CurrentUser -Repository PSGallery -Force
-            Import-Module Microsoft.WinGet.Client
-            Repair-WinGetPackageManager -AllUsers -Latest
+            $upstream = 'https://github.com/microsoft/winget-cli/releases/download/v1.30.320'
+            $bundle = Join-Path $env:RUNNER_TEMP 'Microsoft.DesktopAppInstaller.msixbundle'
+            $dependencies = Join-Path $env:RUNNER_TEMP 'wingetdependencies.zip'
+            Invoke-WebRequest "$upstream/Microsoft.DesktopAppInstaller_8wekyb3d8bbwe.msixbundle" -OutFile $bundle
+            Invoke-WebRequest "$upstream/DesktopAppInstaller_Dependencies.zip" -OutFile $dependencies
+            if ((Get-FileHash $bundle).Hash -ne 'b2e5161a4e767b18965712a709ddb1b9c01e277a315deb0e125637fa2e627a3c') { throw 'Microsoft installer checksum mismatch.' }
+            if ((Get-FileHash $dependencies).Hash -ne '30201a7a84d2204ec2f22729794f86f726cde5c6f33437d1e54a2bc113b500a0') { throw 'Microsoft dependencies checksum mismatch.' }
+            $expanded = Join-Path $env:RUNNER_TEMP 'wingetdependencies'
+            Expand-Archive $dependencies -DestinationPath $expanded
+            $appx = Get-ChildItem (Join-Path $expanded 'x64') -Filter '*.appx' | Select-Object -ExpandProperty FullName
+            if (-not $appx) { throw 'Microsoft x64 dependencies missing.' }
+            Add-AppxPackage -Path $bundle -DependencyPath $appx -ForceApplicationShutdown
           }
-          winget --version
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $client = (Get-Command winget -ErrorAction Stop).Source
+          $found = & $client --version
+          if ($LASTEXITCODE -or $found -notmatch '^v(\d+\.\d+\.\d+)' -or [version]$Matches[1] -lt [version]'1.28.0') { throw "WinGet could not be upgraded: $found" }
+          Write-Host "WinGet version: $found"
+          "DOCTOR_WINGET=$client" >> $env:GITHUB_ENV
       - name: Validate, install, launch, and uninstall the candidate
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $path = (Resolve-Path 'submissions/winget/manifests/u/UniqueOSS/WindowsSetupDoctor/1.0.0').Path
-          winget validate --manifest $path
+          & $env:DOCTOR_WINGET validate --manifest $path
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          winget settings --enable LocalManifestFiles
+          & $env:DOCTOR_WINGET settings --enable LocalManifestFiles
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          winget install --manifest $path --scope user --disable-interactivity --accept-source-agreements
+          & $env:DOCTOR_WINGET install --manifest $path --scope user --disable-interactivity --accept-source-agreements
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           try {
             $exe = Join-Path $env:LOCALAPPDATA 'Microsoft/WinGet/Links/windowssetupdoctor.exe'
             $foundVersion = & $exe --version
             if ($LASTEXITCODE -or "$foundVersion" -notmatch '1\.0\.0') { throw 'Installed executable was not verified.' }
           } finally {
-            winget uninstall --id UniqueOSS.WindowsSetupDoctor --exact --scope user --disable-interactivity
+            & $env:DOCTOR_WINGET uninstall --id UniqueOSS.WindowsSetupDoctor --exact --scope user --disable-interactivity
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

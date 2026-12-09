@@ -10,7 +10,7 @@ For example, a virtual environment picked in the editor and a different Python f
 
 ## Use it
 
-- **VS Code:** install a Windows-compatible VSIX from [GitHub Releases](https://github.com/Unique50101/windowssetupdoctor/releases), open a trusted local folder, and run **Windows Setup Doctor: Scan Setup** from the command palette.
+- **VS Code:** install [Windows Setup Doctor from the VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=uniqueoss.windowssetupdoctor) (x64 or ARM64), then open a trusted local folder and run **Windows Setup Doctor: Scan Setup** from the command palette. The VSIX is also available on GitHub.
 - **PowerShell:** extract the Windows ZIP for your processor. Open the project folder and run the executable by its full path; it does not require Python or Node.
 
 ```powershell
@@ -20,7 +20,9 @@ For example, a virtual environment picked in the editor and a different Python f
 
 The same ZIP includes `WindowsSetupDoctorApp.exe`. Keep it beside the CLI and double-click it for the [desktop interface](desktop/README.md).
 
-The release page and [distribution guide](docs/distribution.md) distinguish installable downloads from planned channels. If no release is listed yet, see the build instructions below.
+- **Scoop:** add the public UniqueOSS bucket with `scoop bucket add uniqueossdoctor https://github.com/Unique50101/windowssetupdoctor` and install with `scoop install uniqueossdoctor/windowssetupdoctor`.
+
+[Download the stable 1.0.0 release](https://github.com/Unique50101/windowssetupdoctor/releases/tag/v1.0.0) or see the [distribution guide](docs/distribution.md). The [WinGet submission](https://github.com/microsoft/winget-pkgs/pull/501643) is under review.
 
 ## What to expect
 
@@ -48,10 +50,10 @@ Maintained by [UniqueOSS](https://uniqueoss.com/). [Report a problem](https://gi
 
 ## Use in GitHub Actions
 
-On a Windows runner, after checking out the project, run the same analyzer with redacted output. Pin to a verified release tag or full commit once one is available.
+On a Windows runner, after checking out the project, use the [GitHub Marketplace Action](https://github.com/marketplace/actions/windows-setup-doctor-by-uniqueoss) with redacted output.
 
 ```yaml
-- uses: Unique50101/windowssetupdoctor@main
+- uses: Unique50101/windowssetupdoctor@v1.0.0
   id: setup-doctor
   with:
     fail-on: warning

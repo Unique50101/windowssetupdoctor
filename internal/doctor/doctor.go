@@ -159,12 +159,12 @@ func (s scanner) scan(o Options) (Report, error) {
 	if activePrefix == "" {
 		activePrefix, kind = o.CondaPrefix, "Conda environment"
 	}
-	if activePrefix != "" && filepath.IsAbs(activePrefix) && (python.Path == "" || !inside(activePrefix, python.Path, win)) {
+	if activePrefix != "" && filepath.IsAbs(activePrefix) && (python.Path == "" || !containsInstallPath(activePrefix, python.Path, win)) {
 		add("PYTHON_ENV_PATH_MISMATCH", "warning", "The active environment and PATH do not agree",
 			"The "+kind+" variable points to "+activePrefix+"; PATH Python is "+showPath(python.Path)+".", "Reactivate the intended environment and rerun the check in the same terminal.")
 	}
-	if rootVenvFound && python.Path != "" && !inside(filepath.Join(realRoot, ".venv"), python.Path, win) &&
-		!inside(filepath.Join(realRoot, "venv"), python.Path, win) {
+	if rootVenvFound && python.Path != "" && !containsInstallPath(filepath.Join(realRoot, ".venv"), python.Path, win) &&
+		!containsInstallPath(filepath.Join(realRoot, "venv"), python.Path, win) {
 		add("PYTHON_PROJECT_VENV_NOT_ACTIVE", "info", "A project virtual environment is not first on process PATH",
 			"A workspace venv has pyvenv.cfg; PATH Python is "+python.Path+".", "If the project intends to use that environment, select or activate it rather than installing into the global Python.")
 	}
@@ -256,7 +256,7 @@ func parsePath(raw string, win bool) ([]string, bool) {
 		v = filepath.Clean(v)
 		key := v
 		if win {
-			key = strings.ToLower(key)
+			key = strings.ToLower(platformLongPath(key))
 		}
 		if !seen[key] {
 			seen[key] = true
@@ -300,9 +300,20 @@ func present(stat func(string) (os.FileInfo, error), path string) bool {
 func samePath(a, b string, win bool) bool {
 	a, b = filepath.Clean(a), filepath.Clean(b)
 	if win {
-		return strings.EqualFold(a, b)
+		return strings.EqualFold(a, b) ||
+			strings.EqualFold(platformLongPath(a), platformLongPath(b))
 	}
 	return a == b
+}
+
+// This comparison is for diagnosis only, not for authorizing config-file reads.
+// A Python launcher in a distinct venv is not the base install just because
+// both executables are links to the same file.
+func containsInstallPath(dir, path string, win bool) bool {
+	if inside(dir, path, win) {
+		return true
+	}
+	return win && inside(platformLongPath(dir), platformLongPath(path), win)
 }
 
 func inside(dir, path string, win bool) bool {

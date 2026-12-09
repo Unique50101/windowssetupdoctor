@@ -29,6 +29,33 @@ func platformLocalPath(path string) bool {
 	return n == 2 || n == 3 || n == 5 || n == 6
 }
 
+// platformLongPath expands legacy 8.3 spellings while keeping junctions and
+// symlinks as named paths. File identity alone would incorrectly merge distinct
+// Python venv paths that deliberately link to one executable.
+func platformLongPath(path string) string {
+	if !strings.ContainsRune(path, '~') || !filepath.IsAbs(path) || !platformLocalPath(path) {
+		return path
+	}
+	input, err := syscall.UTF16PtrFromString(path)
+	if err != nil {
+		return path
+	}
+	buf := make([]uint16, syscall.MAX_PATH)
+	n, err := syscall.GetLongPathName(input, &buf[0], uint32(len(buf)))
+	if err == nil && n >= uint32(len(buf)) && n <= 32768 {
+		buf = make([]uint16, n)
+		n, err = syscall.GetLongPathName(input, &buf[0], uint32(len(buf)))
+	}
+	if err != nil || n == 0 || n >= uint32(len(buf)) {
+		return path
+	}
+	full := syscall.UTF16ToString(buf[:n])
+	if !filepath.IsAbs(full) || !platformLocalPath(full) {
+		return path
+	}
+	return filepath.Clean(full)
+}
+
 // platformVersion reads Windows version-resource data without loading the
 // diagnosed binary into this process or executing its entry point. DLL lookup
 // is restricted to the Windows system directory.

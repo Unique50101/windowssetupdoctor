@@ -1,5 +1,7 @@
 # Windows Setup Doctor
 
+<img src="extension/media/icon.png" width="96" height="96" alt="Windows Setup Doctor logo">
+
 **Find out why your project won't start on Windows, before changing your machine.**
 
 Windows Setup Doctor compares the project requirements with the Python, pip, Node, and npm that are visible to the current process. When VS Code exposes a selected Python interpreter, the extension can compare it with the extension host's PATH. Running the standalone executable from PowerShell examines that shell's inherited environment instead.

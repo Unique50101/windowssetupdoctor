@@ -1,0 +1,43 @@
+# Windows Setup Doctor
+
+**Find out why your project won't start on Windows, before changing your machine.**
+
+Windows Setup Doctor compares the project requirements with the Python, pip, Node, and npm that are visible to the current process. When VS Code exposes a selected Python interpreter, the extension can compare it with the extension host's PATH. Running the standalone executable from PowerShell examines that shell's inherited environment instead.
+
+For example, a virtual environment picked in the editor and a different Python found on PATH can explain why a package shows up in one place and not the other. The report shows what it actually found and suggests what to check next.
+
+## Use it
+
+- **VS Code:** install a Windows-compatible VSIX from [GitHub Releases](https://github.com/Unique50101/windowssetupdoctor/releases), open a trusted local folder, and run **Windows Setup Doctor: Check Workspace** from the command palette.
+- **PowerShell:** extract the Windows ZIP for your processor. Open the project folder and run the executable by its full path; it does not require Python or Node.
+
+```powershell
+& "C:\Tools\windowssetupdoctor.exe" scan --workspace .
+& "C:\Tools\windowssetupdoctor.exe" scan --workspace . --format json --redact
+```
+
+The release page and [distribution guide](docs/distribution.md) distinguish installable downloads from planned channels. If no release is listed yet, see the build instructions below.
+
+## What to expect
+
+- Read-only checks, plain text and versioned JSON output.
+- Project requirements and executable locations with diagnostic suggestions, not automatic repair.
+- PowerShell's command aliases and functions cannot generally be determined from another process. An extension-host result is not proof of the interpreter an existing terminal uses.
+- Version information is file evidence where available. Finding an executable on PATH does not show that it can start.
+- No telemetry, network API, registry edits, changes to project files, or execution of project binaries. Reports can expose local paths unless redacted. Review even redacted reports before sharing.
+
+## Build and test
+
+With Go and Node installed (build tools only):
+
+```powershell
+go test ./...
+go build -trimpath -o windowssetupdoctor.exe ./cmd/windows-setup-doctor
+node --test extension/test
+```
+
+The executable targets local Windows machines. A non-Windows build is useful for testing and is not a supported Windows diagnosis. [Release process and verification](docs/distribution.md) covers Windows validation and packaging.
+
+## Project
+
+Maintained by [UniqueOSS](https://uniqueoss.com/). [Report a problem](https://github.com/Unique50101/windowssetupdoctor/issues) with a redacted report and the Windows, VS Code, and tool versions you tested. Licensed under the [MIT License](LICENSE).

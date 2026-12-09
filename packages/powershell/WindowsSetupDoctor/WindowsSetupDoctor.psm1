@@ -11,6 +11,7 @@ function ConvertFrom-WsdReport {
         throw 'The report is not valid JSON.'
     }
     if ($report -isnot [System.Collections.IDictionary] -or
+        ($report['schemaVersion'] -isnot [long] -and $report['schemaVersion'] -isnot [int]) -or
         $report['schemaVersion'] -ne 1 -or
         $report['workspace'] -isnot [string] -or
         $report['platform'] -isnot [string] -or
@@ -77,6 +78,8 @@ function Invoke-WindowsSetupDoctor {
     Workspace directory to inspect. Defaults to the current folder.
     .PARAMETER EditorPython
     Optional absolute selected Python interpreter path; the scanner does not launch it.
+    .PARAMETER Redact
+    Omit local paths and project configuration from a shareable report.
     .PARAMETER TimeoutSeconds
     Maximum runtime, from 1 to 120 seconds. Default: 30 seconds.
     #>
@@ -85,6 +88,7 @@ function Invoke-WindowsSetupDoctor {
         [Parameter(Mandatory)][ValidateNotNullOrEmpty()][string] $Executable,
         [string] $Workspace = '.',
         [string] $EditorPython,
+        [switch] $Redact,
         [ValidateRange(1, 120)][int] $TimeoutSeconds = 30
     )
     if (-not $IsWindows) {
@@ -118,6 +122,9 @@ function Invoke-WindowsSetupDoctor {
         }
         $startInfo.ArgumentList.Add('--editor-python')
         $startInfo.ArgumentList.Add($EditorPython)
+    }
+    if ($Redact) {
+        $startInfo.ArgumentList.Add('--redact')
     }
     $process = [Diagnostics.Process]::Start($startInfo)
     try {

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { parseReport, scan } from '../index.mjs';
 
-const usage = `Usage: windowssetupdoctor [scan] [--workspace <folder>] [--exe <absolute-path>] [--editor-python <absolute-path>] [--json]
+const usage = `Usage: windowssetupdoctor [scan] [--workspace <folder>] [--exe <absolute-path>] [--editor-python <absolute-path>] [--redact] [--json]
        windowssetupdoctor read <report.json> [--json]
        windowssetupdoctor --version`;
 
@@ -26,7 +26,7 @@ try {
     allowPositionals: true,
     options: {
       workspace: { type: 'string' }, exe: { type: 'string' }, 'editor-python': { type: 'string' },
-      json: { type: 'boolean' }, help: { type: 'boolean', short: 'h' }, version: { type: 'boolean' },
+      json: { type: 'boolean' }, redact: { type: 'boolean' }, help: { type: 'boolean', short: 'h' }, version: { type: 'boolean' },
     },
   });
   if (values.help) {
@@ -52,7 +52,7 @@ try {
       await handle.close();
     }
   } else if (positionals.length === 0 || (positionals.length === 1 && positionals[0] === 'scan')) {
-    show(await scan({ executable: values.exe, workspace: values.workspace, editorPython: values['editor-python'] }), values.json);
+    show(await scan({ executable: values.exe, workspace: values.workspace, editorPython: values['editor-python'], redact: values.redact }), values.json);
   } else {
     throw new Error(usage);
   }

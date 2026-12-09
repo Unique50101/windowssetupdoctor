@@ -34,7 +34,7 @@ foreach ($target in $targets) {
     Copy-Item $bin $stageBin.FullName
     Push-Location $stage.FullName
     try {
-        Run npx @('--yes', '@vscode/vsce@4.0.2', 'package', '--target', "win32-$arch", '--no-dependencies', '--out', (Join-Path $dest.FullName "windowssetupdoctor.win32.$arch.vsix"))
+        Run npx @('--yes', '@vscode/vsce@4.1.1', 'package', '--target', "win32-$arch", '--no-dependencies', '--out', (Join-Path $dest.FullName "windowssetupdoctor.win32.$arch.vsix"))
     } finally {
         Pop-Location
     }

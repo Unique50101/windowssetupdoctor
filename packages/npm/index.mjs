@@ -29,6 +29,10 @@ function inside(root, candidate) {
   return rel === '' || (!isAbsolute(rel) && !/^\.\.(?:[\\/]|$)/.test(rel));
 }
 
+function isFile(file) {
+  try { return statSync(file).isFile(); } catch { return false; }
+}
+
 function canonical(file) {
   try { return realpathSync(file); } catch { return file; }
 }
@@ -39,7 +43,7 @@ export function resolveExecutable(executable, { workspace = process.cwd() } = {}
       throw new Error('The native scanner requires Windows x64 or Arm64. Saved JSON reports can be read on any platform.');
     }
     const bundled = fileURLToPath(new URL(`./native/win-${process.arch}/windowssetupdoctor.exe`, import.meta.url));
-    if (statSync(bundled, { throwIfNoEntry: false })?.isFile()) return bundled;
+    if (isFile(bundled)) return bundled;
     const selected = canonical(resolve(workspace));
     const cwd = canonical(process.cwd());
     for (const entry of (process.env.PATH || '').split(delimiter).slice(0, 128)) {
@@ -48,7 +52,7 @@ export function resolveExecutable(executable, { workspace = process.cwd() } = {}
       const actual = canonical(candidate);
       if (!/^[a-z]:[\\/]/i.test(actual) || inside(selected, candidate) || inside(selected, actual) ||
           inside(cwd, candidate) || inside(cwd, actual)) continue;
-      if (statSync(actual, { throwIfNoEntry: false })?.isFile()) return actual;
+      if (isFile(actual)) return actual;
     }
     throw new Error('The scanner executable was not found. Install the Windows CLI or supply --exe with its absolute path.');
   }
@@ -58,13 +62,13 @@ export function resolveExecutable(executable, { workspace = process.cwd() } = {}
   if (process.platform === 'win32' && !/\.exe$/i.test(executable)) {
     throw new TypeError('Pass the native .exe, not a shell script or command wrapper.');
   }
-  if (!statSync(executable, { throwIfNoEntry: false })?.isFile()) {
+  if (!isFile(executable)) {
     throw new Error('The scanner executable was not found. Install the Windows CLI or supply --exe with its absolute path.');
   }
   return executable;
 }
 
-export function scanArguments({ workspace = process.cwd(), editorPython } = {}) {
+export function scanArguments({ workspace = process.cwd(), editorPython, redact = false } = {}) {
   if (typeof workspace !== 'string' || workspace.length === 0 || workspace.includes('\u0000')) {
     throw new TypeError('Expected a workspace path.');
   }
@@ -75,14 +79,15 @@ export function scanArguments({ workspace = process.cwd(), editorPython } = {}) 
     }
     args.push('--editor-python', editorPython);
   }
+  if (redact) args.push('--redact');
   return args;
 }
 
-export async function scan({ executable, workspace, editorPython, timeoutMs = 30000 } = {}) {
+export async function scan({ executable, workspace, editorPython, redact, timeoutMs = 30000 } = {}) {
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 120000) {
     throw new RangeError('Timeout must be 1 to 120000 milliseconds.');
   }
-  const args = scanArguments({ workspace, editorPython });
+  const args = scanArguments({ workspace, editorPython, redact });
   const file = resolveExecutable(executable, { workspace: args[2] });
   let stdout;
   try {

@@ -30,6 +30,7 @@ type Options struct {
 type Report struct {
 	SchemaVersion int         `json:"schemaVersion"`
 	Platform      string      `json:"platform"`
+	Architecture  string      `json:"architecture"`
 	Workspace     string      `json:"workspace"`
 	Source        string      `json:"source"`
 	Findings      []Finding   `json:"findings"`
@@ -94,7 +95,7 @@ func (s scanner) scan(o Options) (Report, error) {
 	if o.Source == "" {
 		o.Source = "current-process"
 	}
-	r := Report{SchemaVersion: 1, Platform: s.goos + "/" + runtime.GOARCH, Workspace: root,
+	r := Report{SchemaVersion: 1, Platform: s.goos, Architecture: runtime.GOARCH, Workspace: root,
 		Source: o.Source, Findings: []Finding{}, Tools: []Tool{}}
 	add := func(code, severity, title, detail, fix string) {
 		r.Findings = append(r.Findings, Finding{code, severity, title, detail, fix})

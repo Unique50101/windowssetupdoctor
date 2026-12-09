@@ -17,12 +17,13 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--exe", help="Absolute path to the installed scanner")
     run.add_argument("--workspace", default=".")
     run.add_argument("--editor-python")
+    run.add_argument("--redact", action="store_true", help="Omit local paths and project settings")
     args = parser.parse_args(argv)
     try:
         report = (
             load_report(args.report)
             if args.command == "read"
-            else scan(args.workspace, executable=args.exe, editor_python=args.editor_python)
+            else scan(args.workspace, executable=args.exe, editor_python=args.editor_python, redact=args.redact)
         )
     except (ValueError, OSError, RuntimeError) as error:
         # Keep terminal control characters and source paths from arbitrary parsing

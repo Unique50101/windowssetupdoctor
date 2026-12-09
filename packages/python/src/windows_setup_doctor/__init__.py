@@ -118,6 +118,7 @@ def scan(
     *,
     executable: str | os.PathLike[str] | None = None,
     editor_python: str | os.PathLike[str] | None = None,
+    redact: bool = False,
     timeout: float = 30,
 ) -> Report:
     """Run the supplied trusted scanner without a shell."""
@@ -130,6 +131,8 @@ def scan(
         if not editor.is_absolute():
             raise ValueError("Expected an absolute editor Python path.")
         args.extend(("--editor-python", str(editor)))
+    if redact:
+        args.append("--redact")
     try:
         result = subprocess.run(
             args,

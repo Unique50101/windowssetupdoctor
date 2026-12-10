@@ -109,7 +109,9 @@ def write_scoop(out: Path, version: str, archives: dict[str, dict[str, str]]) ->
     target.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
 
-def write_chocolatey(out: Path, version: str, archives: dict[str, dict[str, str]]) -> None:
+def write_chocolatey(
+    out: Path, version: str, archives: dict[str, dict[str, str]], source_ref: str,
+) -> None:
     directory = out / "chocolatey"
     tools = directory / "tools"
     tools.mkdir(parents=True, exist_ok=True)
@@ -123,7 +125,7 @@ def write_chocolatey(out: Path, version: str, archives: dict[str, dict[str, str]
     <owners>UniqueOSS</owners>
     <licenseUrl>{REPO}/blob/v{version}/LICENSE</licenseUrl>
     <projectUrl>{REPO}</projectUrl>
-    <packageSourceUrl>{REPO}/tree/v{version}/packages/windows</packageSourceUrl>
+    <packageSourceUrl>{REPO}/tree/{source_ref}/packages/windows</packageSourceUrl>
     <projectSourceUrl>{REPO}</projectSourceUrl>
     <bugTrackerUrl>{REPO}/issues</bugTrackerUrl>
     <requireLicenseAcceptance>false</requireLicenseAcceptance>
@@ -165,9 +167,14 @@ Install-ChocolateyZipPackage -PackageName 'windowssetupdoctor' -Url $assetUrl `
     (tools / "chocolateyinstall.ps1").write_text(content, encoding="utf-8")
 
 
-def generate(version: str, x64_zip: Path, arm64_zip: Path, out: Path) -> None:
+def generate(
+    version: str, x64_zip: Path, arm64_zip: Path, out: Path,
+    chocolatey_source_sha: str | None = None,
+) -> None:
     if not re.fullmatch(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)", version):
         raise ValueError("Use a stable version in MAJOR.MINOR.PATCH format.")
+    if chocolatey_source_sha is not None and not re.fullmatch(r"[0-9a-f]{40}", chocolatey_source_sha):
+        raise ValueError("The Chocolatey source revision must be a full lowercase Git commit SHA.")
     if x64_zip.name.casefold() == arm64_zip.name.casefold():
         raise ValueError("The two architectures must use distinct asset names.")
     base = REPO + "/releases/download/v" + version
@@ -177,7 +184,7 @@ def generate(version: str, x64_zip: Path, arm64_zip: Path, out: Path) -> None:
     }
     write_winget(out, version, archives)
     write_scoop(out, version, archives)
-    write_chocolatey(out, version, archives)
+    write_chocolatey(out, version, archives, chocolatey_source_sha or "v" + version)
 
 
 def main() -> int:
@@ -186,9 +193,12 @@ def main() -> int:
     parser.add_argument("--x64-zip", type=Path, required=True)
     parser.add_argument("--arm64-zip", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument(
+        "--chocolatey-source-sha", help="Keep the package source link pinned to the generator used.",
+    )
     opts = parser.parse_args()
     try:
-        generate(opts.version, opts.x64_zip, opts.arm64_zip, opts.out)
+        generate(opts.version, opts.x64_zip, opts.arm64_zip, opts.out, opts.chocolatey_source_sha)
     except (ValueError, OSError, zipfile.BadZipFile) as error:
         parser.exit(2, f"Cannot generate manifests: {error}\n")
     return 0

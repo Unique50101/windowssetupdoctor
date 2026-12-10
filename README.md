@@ -23,6 +23,7 @@ The same ZIP includes `WindowsSetupDoctorApp.exe`. Keep it beside the CLI and do
 - **npm:** install the [published Node adapter and Windows CLI](https://www.npmjs.com/package/@unique50101/windowssetupdoctor) with `npm install -g @unique50101/windowssetupdoctor`. The bundled scanner supports Windows x64 and ARM64.
 - **Open VSX:** the Windows x64 and ARM64 builds of 1.0.0 have been submitted and are awaiting publisher namespace verification. Use the VS Code Marketplace or the GitHub VSIX downloads in the meantime.
 - **PyPI:** install the [Python adapter](https://pypi.org/project/windowssetupdoctor/) with `python -m pip install windowssetupdoctor`. To run a scan, supply a trusted native Windows executable separately.
+- **PowerShell Gallery:** install the [PowerShell 7.2+ module](https://www.powershellgallery.com/packages/WindowsSetupDoctor/1.0.0) with `Install-Module -Name WindowsSetupDoctor -RequiredVersion 1.0.0 -Scope CurrentUser`. To scan, supply the trusted native Windows executable separately.
 - **Scoop:** add the public UniqueOSS bucket with `scoop bucket add uniqueossdoctor https://github.com/Unique50101/windowssetupdoctor` and install with `scoop install uniqueossdoctor/windowssetupdoctor`.
 
 [Download the stable 1.0.0 release](https://github.com/Unique50101/windowssetupdoctor/releases/tag/v1.0.0) or see the [distribution guide](docs/distribution.md). The [WinGet submission](https://github.com/microsoft/winget-pkgs/pull/501643) is under review.

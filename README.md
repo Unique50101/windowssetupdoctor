@@ -8,6 +8,8 @@ Windows Setup Doctor compares the project requirements with the Python, pip, Nod
 
 For example, a virtual environment picked in the editor and a different Python found on PATH can explain why a package shows up in one place and not the other. The report shows what it actually found and suggests what to check next.
 
+**First time here?** Follow the [VS Code and PowerShell troubleshooting walkthrough](https://dev.to/kphanindrareddy/when-vs-code-and-powershell-use-different-python-interpreters-on-windows-4ola). If you try the tool, share what it caught or missed in the [1.0.0 feedback thread](https://github.com/Unique50101/windowssetupdoctor/discussions/1).
+
 ## Use it
 
 - **VS Code:** install [Windows Setup Doctor from the VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=uniqueoss.windowssetupdoctor) (x64 or ARM64), then open a trusted local folder and run **Windows Setup Doctor: Scan Setup** from the command palette. The VSIX is also available on GitHub.

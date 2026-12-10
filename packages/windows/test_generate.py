@@ -45,6 +45,23 @@ class ManifestTests(unittest.TestCase):
                 self.assertIn(digest, choco)
             ET.parse(root / "chocolatey/windowssetupdoctor.nuspec")
 
+    def test_pins_chocolatey_source_to_generator_commit(self):
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            x64 = root / "cli-x64.zip"
+            arm64 = root / "cli-arm64.zip"
+            make_zip(x64, 0x8664)
+            make_zip(arm64, 0xAA64)
+            revision = "a" * 40
+            generate("1.0.0", x64, arm64, root, chocolatey_source_sha=revision)
+            metadata = ET.parse(root / "chocolatey/windowssetupdoctor.nuspec")
+            self.assertEqual(
+                metadata.findtext(".//{*}packageSourceUrl"),
+                f"https://github.com/Unique50101/windowssetupdoctor/tree/{revision}/packages/windows",
+            )
+            with self.assertRaisesRegex(ValueError, "full lowercase Git commit SHA"):
+                generate("1.0.0", x64, arm64, root, chocolatey_source_sha="main")
+
     def test_rejects_wrong_arch_and_unsafe_paths(self):
         with TemporaryDirectory() as temp:
             root = Path(temp)

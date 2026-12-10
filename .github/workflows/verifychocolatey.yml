@@ -50,7 +50,8 @@ jobs:
           if ($LASTEXITCODE) { throw 'Manifest generator tests failed.' }
           python packages/windows/generate.py --version 1.0.0 `
             --x64-zip (Join-Path $stage 'windowssetupdoctor.windows.x64.zip') `
-            --arm64-zip (Join-Path $stage 'windowssetupdoctor.windows.arm64.zip') --out (Join-Path $stage 'manifests')
+            --arm64-zip (Join-Path $stage 'windowssetupdoctor.windows.arm64.zip') --out (Join-Path $stage 'manifests') `
+            --chocolatey-source-sha $env:GITHUB_SHA
           if ($LASTEXITCODE) { throw 'Manifest generation failed.' }
           ./packages/windows/TestChocolateyRecipe.ps1 `
             -Recipe (Join-Path $stage 'manifests/chocolatey/tools/chocolateyinstall.ps1') `

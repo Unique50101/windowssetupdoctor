@@ -4,7 +4,7 @@ These wrappers all use the same native CLI and schema. They do not change system
 
 | Channel | Package or source | Responsibility |
 | --- | --- | --- |
-| npm | `@uniqueoss/windowssetupdoctor` | Node API, read-only report reader, native CLI wrapper |
+| npm | `@unique50101/windowssetupdoctor` | Node API, read-only report reader, native CLI wrapper |
 | PyPI | `windowssetupdoctor` | Python report reader, Python SDK, optional local native CLI wrapper |
 | PowerShell Gallery | `WindowsSetupDoctor` | PowerShell 7.2+ module for reading reports and invoking an explicitly selected scanner |
 | WinGet, Scoop, Chocolatey | [Windows manifests](windows/README.md) | Install the native Windows ZIP using the corresponding manager |

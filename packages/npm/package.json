@@ -1,5 +1,5 @@
 {
-  "name": "@uniqueoss/windowssetupdoctor",
+  "name": "@unique50101/windowssetupdoctor",
   "version": "1.0.0",
   "description": "Read-only Windows workspace diagnostics for Node.js callers and terminals",
   "license": "MIT",

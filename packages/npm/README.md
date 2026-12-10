@@ -4,7 +4,7 @@ Use the [Windows Setup Doctor](https://github.com/Unique50101/windowssetupdoctor
 
 ```js
 import { readFileSync } from 'node:fs';
-import { parseReport, scan } from '@uniqueoss/windowssetupdoctor';
+import { parseReport, scan } from '@unique50101/windowssetupdoctor';
 
 const saved = parseReport(readFileSync('doctor.json', 'utf8'));
 const report = await scan({ workspace: process.cwd() });

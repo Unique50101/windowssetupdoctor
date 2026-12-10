@@ -4,13 +4,13 @@ $manifest = Get-Content -LiteralPath $ScoopManifest -Raw | ConvertFrom-Json -AsH
 $recipePath = (Resolve-Path -LiteralPath $Recipe).Path
 $originalArchitecture = $env:PROCESSOR_ARCHITECTURE
 $originalNativeArchitecture = $env:PROCESSOR_ARCHITEW6432
-$script:fakeArchitectures = @()
+$fakeArchitectures = @()
 function Get-CimInstance {
     param($ClassName, $Property)
     if ($ClassName -ne 'Win32_Processor' -or $Property -ne 'Architecture') {
         throw 'Expected a local Win32_Processor Architecture query.'
     }
-    foreach ($architecture in $script:fakeArchitectures) {
+    foreach ($architecture in $fakeArchitectures) {
         [pscustomobject]@{ Architecture = [uint16]$architecture }
     }
 }
@@ -37,22 +37,22 @@ function Assert-Rejected {
 try {
     $env:PROCESSOR_ARCHITEW6432 = ''
     $env:PROCESSOR_ARCHITECTURE = 'AMD64'
-    $script:fakeArchitectures = @(9, 9)
+    $fakeArchitectures = @(9, 9)
     Assert-Recipe '64bit'
     # Match Chocolatey on the ARM64 runner: the emulated process reports AMD64,
     # has no WOW64 override, and must still select the real ARM64 archive.
-    $script:fakeArchitectures = @(12)
+    $fakeArchitectures = @(12)
     Assert-Recipe 'arm64'
     $env:PROCESSOR_ARCHITECTURE = 'ARM64'
     Assert-Recipe 'arm64'
     $env:PROCESSOR_ARCHITECTURE = 'x86'
     $env:PROCESSOR_ARCHITEW6432 = 'ARM64'
     Assert-Recipe 'arm64'
-    $script:fakeArchitectures = @(0)
+    $fakeArchitectures = @(0)
     Assert-Rejected
-    $script:fakeArchitectures = @()
+    $fakeArchitectures = @()
     Assert-Rejected
-    $script:fakeArchitectures = @(9, 12)
+    $fakeArchitectures = @(9, 12)
     Assert-Rejected
     Write-Host 'Chocolatey recipe native dispatch and checksums passed (installer and processor provider mocked).'
 } finally {

@@ -16,7 +16,7 @@ ID = "UniqueOSS.WindowsSetupDoctor"
 NAME = "Windows Setup Doctor"
 DESCRIPTION = "Read-only diagnostics for Python and Node.js setup problems on Windows."
 TAGS = ("windows", "diagnostics", "python", "nodejs", "vscode")
-SCHEMA = "1.28.0"
+SCHEMA = "1.9.0"
 
 
 def check_zip(path: Path, machine: int) -> None:
@@ -138,13 +138,22 @@ def write_chocolatey(out: Path, version: str, archives: dict[str, dict[str, str]
 """
     (directory / "windowssetupdoctor.nuspec").write_text(metadata, encoding="utf-8")
     content = f"""$ErrorActionPreference = 'Stop'
-$platformArch = if ($env:PROCESSOR_ARCHITEW6432) {{ $env:PROCESSOR_ARCHITEW6432 }} else {{ $env:PROCESSOR_ARCHITECTURE }}
-switch ($platformArch) {{
-    'AMD64' {{
+# Chocolatey can invoke x64 PowerShell on Windows on Arm. Query the Windows
+# processor provider rather than trusting the emulated process environment.
+if (-not [Environment]::Is64BitOperatingSystem) {{
+    throw 'Windows Setup Doctor requires 64-bit Windows.'
+}}
+$platformArchitectures = @(Get-CimInstance -ClassName Win32_Processor -Property Architecture |
+    Select-Object -ExpandProperty Architecture -Unique)
+if ($platformArchitectures.Count -ne 1) {{
+    throw 'Could not identify a single native Windows processor architecture.'
+}}
+switch ($platformArchitectures[0]) {{
+    9 {{
         $assetUrl = '{archives["x64"]["url"]}'
         $assetHash = '{archives["x64"]["hash"]}'
     }}
-    'ARM64' {{
+    12 {{
         $assetUrl = '{archives["arm64"]["url"]}'
         $assetHash = '{archives["arm64"]["hash"]}'
     }}

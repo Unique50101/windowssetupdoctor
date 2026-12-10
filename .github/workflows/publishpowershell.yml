@@ -39,10 +39,10 @@ jobs:
           $null = New-Item -ItemType Directory $dist
           $manifest = Join-Path $stage 'WindowsSetupDoctor.psd1'
           if ((Test-ModuleManifest $manifest).Version -ne [version]'1.0.0') { throw 'Unexpected module version' }
-          Publish-PSResource -Path $stage -DestinationPath $dist
+          Register-PSResourceRepository -Name DoctorSmoke -Uri $dist -Trusted
+          Publish-PSResource -Path $stage -Repository DoctorSmoke
           $pkg = Join-Path $dist 'WindowsSetupDoctor.1.0.0.nupkg'
           if (!(Test-Path -LiteralPath $pkg)) { throw 'PowerShell package not found' }
-          Register-PSResourceRepository -Name DoctorSmoke -Uri $dist -Trusted
           Install-PSResource -Name WindowsSetupDoctor -Version '1.0.0' -Scope CurrentUser -Repository DoctorSmoke
           $module = Import-Module -Name WindowsSetupDoctor -RequiredVersion '1.0.0' -PassThru
           foreach ($command in @('Invoke-WindowsSetupDoctor','Read-WindowsSetupDoctorReport')) {

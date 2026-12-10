@@ -10,7 +10,15 @@ permissions:
 
 jobs:
   chocolatey:
-    runs-on: windows-2025
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-2025
+            arch: x64
+          - runner: windows-11-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 14
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -79,13 +87,15 @@ jobs:
           }
       - name: Exercise the Windows Chocolatey install, upgrade and cleanup lifecycle
         shell: pwsh
+        env:
+          EXPECTED_ARCH: ${{ matrix.arch }}
         run: |
           $ErrorActionPreference = 'Stop'
           $stage = Join-Path $env:RUNNER_TEMP 'choco-check'
           $feed = Join-Path $stage 'feed'
           $cli = Join-Path $env:ChocolateyInstall 'bin/windowssetupdoctor.exe'
           $lib = Join-Path $env:ChocolateyInstall 'lib/windowssetupdoctor'
-          Expand-Archive -LiteralPath (Join-Path $stage 'windowssetupdoctor.windows.x64.zip') -DestinationPath (Join-Path $stage 'expected')
+          Expand-Archive -LiteralPath (Join-Path $stage ("windowssetupdoctor.windows.{0}.zip" -f $env:EXPECTED_ARCH)) -DestinationPath (Join-Path $stage 'expected')
           $expectedHash = (Get-FileHash -LiteralPath (Join-Path $stage 'expected/windowssetupdoctor.exe') -Algorithm SHA256).Hash
           function Invoke-Choco([string[]] $Arguments) {
             & choco @Arguments
@@ -97,7 +107,7 @@ jobs:
               throw "Wrong installed Chocolatey package version; expected $Expected."
             }
             $hash = (Get-FileHash -LiteralPath (Join-Path $lib 'tools/windowssetupdoctor.exe') -Algorithm SHA256).Hash
-            if ($hash -ne $expectedHash) { throw 'Installed binary differs from the released Windows x64 binary.' }
+            if ($hash -ne $expectedHash) { throw 'Installed binary differs from the released binary for the runner architecture.' }
             $banner = & $cli --version
             if ($LASTEXITCODE -ne 0 -or $banner -notmatch '^Windows Setup Doctor 1\.0\.0$') { throw "Unexpected CLI banner: $banner" }
             $output = & $cli scan --workspace $env:GITHUB_WORKSPACE --format json
@@ -122,8 +132,9 @@ jobs:
           Assert-Installed '1.0.0'
           Invoke-Choco @('uninstall', 'windowssetupdoctor', '--yes', '--no-progress')
           Assert-Uninstalled
-          Write-Host 'Chocolatey release packaging and Windows x64 fresh install, upgrade and uninstall passed.'
+          Write-Host "Chocolatey release packaging and Windows $env:EXPECTED_ARCH fresh install, upgrade, and uninstall passed."
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: matrix.arch == 'x64'
         with:
           name: chocolatey-windowssetupdoctor-1.0.0
           path: ${{ runner.temp }}/choco-check/feed/windowssetupdoctor.1.0.0.nupkg

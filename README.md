@@ -20,6 +20,7 @@ For example, a virtual environment picked in the editor and a different Python f
 
 The same ZIP includes `WindowsSetupDoctorApp.exe`. Keep it beside the CLI and double-click it for the [desktop interface](desktop/README.md).
 
+- **npm:** install the [published Node adapter and Windows CLI](https://www.npmjs.com/package/@unique50101/windowssetupdoctor) with `npm install -g @unique50101/windowssetupdoctor`. The bundled scanner supports Windows x64 and ARM64.
 - **Scoop:** add the public UniqueOSS bucket with `scoop bucket add uniqueossdoctor https://github.com/Unique50101/windowssetupdoctor` and install with `scoop install uniqueossdoctor/windowssetupdoctor`.
 
 [Download the stable 1.0.0 release](https://github.com/Unique50101/windowssetupdoctor/releases/tag/v1.0.0) or see the [distribution guide](docs/distribution.md). The [WinGet submission](https://github.com/microsoft/winget-pkgs/pull/501643) is under review.

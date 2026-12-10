@@ -1,0 +1,131 @@
+name: Verify Chocolatey package without publishing
+
+on:
+  push:
+    branches: [release-validation/chocolatey]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  chocolatey:
+    runs-on: windows-2025
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Check official Windows release assets and generate recipes
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $stage = Join-Path $env:RUNNER_TEMP 'choco-check'
+          $null = New-Item -ItemType Directory -Path $stage
+          $base = 'https://github.com/Unique50101/windowssetupdoctor/releases/download/v1.0.0'
+          $assets = [ordered]@{
+            'windowssetupdoctor.windows.x64.zip' = '5bf508c06143583f3c6af311f5133311b06854fc903cf722bed8e1c9fb3f2b3e'
+            'windowssetupdoctor.windows.arm64.zip' = '55b9719747250292344eaba7d99b6da3108c3417914baf50ac95a65f641d7c15'
+          }
+          foreach ($name in $assets.Keys) {
+            $path = Join-Path $stage $name
+            Invoke-WebRequest -Uri "$base/$name" -OutFile $path
+            if ((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne $assets[$name]) {
+              throw "Release SHA256 mismatch: $name"
+            }
+            Write-Host "Verified release SHA256: $name"
+          }
+          python -m unittest discover -v -s packages/windows
+          if ($LASTEXITCODE) { throw 'Manifest generator tests failed.' }
+          python packages/windows/generate.py --version 1.0.0 `
+            --x64-zip (Join-Path $stage 'windowssetupdoctor.windows.x64.zip') `
+            --arm64-zip (Join-Path $stage 'windowssetupdoctor.windows.arm64.zip') --out (Join-Path $stage 'manifests')
+          if ($LASTEXITCODE) { throw 'Manifest generation failed.' }
+          ./packages/windows/TestChocolateyRecipe.ps1 `
+            -Recipe (Join-Path $stage 'manifests/chocolatey/tools/chocolateyinstall.ps1') `
+            -ScoopManifest (Join-Path $stage 'manifests/scoop/bucket/windowssetupdoctor.json')
+      - name: Pack both the real package and an isolated upgrade fixture
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $stage = Join-Path $env:RUNNER_TEMP 'choco-check'
+          $feed = Join-Path $stage 'feed'
+          $null = New-Item -ItemType Directory -Path $feed
+          $real = Join-Path $stage 'manifests/chocolatey'
+          $old = Join-Path $stage 'test-fixture'
+          Copy-Item -LiteralPath $real -Destination $old -Recurse
+          $oldSpec = Join-Path $old 'windowssetupdoctor.nuspec'
+          $data = [IO.File]::ReadAllText($oldSpec)
+          $data = $data.Replace('<version>1.0.0</version>', '<version>0.9.0</version>')
+          if ($data -notmatch '<version>0\.9\.0</version>') { throw 'Could not create the upgrade fixture.' }
+          [IO.File]::WriteAllText($oldSpec, $data, [Text.UTF8Encoding]::new($false))
+          foreach ($dir in @($real, $old)) {
+            Push-Location $dir
+            try {
+              choco pack windowssetupdoctor.nuspec
+              if ($LASTEXITCODE) { throw "choco pack failed in $dir." }
+              $pkg = @(Get-ChildItem -LiteralPath $dir -File -Filter "windowssetupdoctor.*.nupkg")
+              if ($pkg.Count -ne 1) { throw "Expected one packaged file in $dir." }
+              Move-Item -LiteralPath $pkg[0].FullName -Destination $feed
+            } finally { Pop-Location }
+          }
+          foreach ($version in @('1.0.0', '0.9.0')) {
+            if (-not (Test-Path -LiteralPath (Join-Path $feed "windowssetupdoctor.$version.nupkg") -PathType Leaf)) {
+              throw "choco pack did not produce $version."
+            }
+          }
+      - name: Exercise the Windows Chocolatey install, upgrade and cleanup lifecycle
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $stage = Join-Path $env:RUNNER_TEMP 'choco-check'
+          $feed = Join-Path $stage 'feed'
+          $cli = Join-Path $env:ChocolateyInstall 'bin/windowssetupdoctor.exe'
+          $lib = Join-Path $env:ChocolateyInstall 'lib/windowssetupdoctor'
+          Expand-Archive -LiteralPath (Join-Path $stage 'windowssetupdoctor.windows.x64.zip') -DestinationPath (Join-Path $stage 'expected')
+          $expectedHash = (Get-FileHash -LiteralPath (Join-Path $stage 'expected/windowssetupdoctor.exe') -Algorithm SHA256).Hash
+          function Invoke-Choco([string[]] $Arguments) {
+            & choco @Arguments
+            if ($LASTEXITCODE -ne 0) { throw "Chocolatey failed: $($Arguments -join ' ') ($LASTEXITCODE)" }
+          }
+          function Assert-Installed([string] $Expected) {
+            $versions = & choco list --exact windowssetupdoctor --limit-output
+            if ($LASTEXITCODE -ne 0 -or $versions -notcontains "windowssetupdoctor|$Expected") {
+              throw "Wrong installed Chocolatey package version; expected $Expected."
+            }
+            $hash = (Get-FileHash -LiteralPath (Join-Path $lib 'tools/windowssetupdoctor.exe') -Algorithm SHA256).Hash
+            if ($hash -ne $expectedHash) { throw 'Installed binary differs from the released Windows x64 binary.' }
+            $banner = & $cli --version
+            if ($LASTEXITCODE -ne 0 -or $banner -notmatch '^Windows Setup Doctor 1\.0\.0$') { throw "Unexpected CLI banner: $banner" }
+            $output = & $cli scan --workspace $env:GITHUB_WORKSPACE --format json
+            if ($LASTEXITCODE -ne 0) { throw 'The shim did not run the CLI scan.' }
+            $report = $output | Out-String | ConvertFrom-Json
+            if ($report.platform -ne 'windows' -or $report.schemaVersion -ne 1) { throw 'Invalid Windows scan report.' }
+            Write-Host "Local Chocolatey $Expected installed; shim and release binary verified."
+          }
+          function Assert-Uninstalled {
+            if ((Test-Path -LiteralPath $lib) -or (Test-Path -LiteralPath $cli)) {
+              throw 'Chocolatey left its package or command shim installed.'
+            }
+          }
+          if ((Test-Path -LiteralPath $lib) -or (Test-Path -LiteralPath $cli)) { throw 'The runner is not clean.' }
+          Invoke-Choco @('install', 'windowssetupdoctor', '--version=0.9.0', "--source=$feed", '--yes', '--no-progress')
+          Assert-Installed '0.9.0'
+          Invoke-Choco @('upgrade', 'windowssetupdoctor', '--version=1.0.0', "--source=$feed", '--yes', '--no-progress')
+          Assert-Installed '1.0.0'
+          Invoke-Choco @('uninstall', 'windowssetupdoctor', '--yes', '--no-progress')
+          Assert-Uninstalled
+          Invoke-Choco @('install', 'windowssetupdoctor', '--version=1.0.0', "--source=$feed", '--yes', '--no-progress')
+          Assert-Installed '1.0.0'
+          Invoke-Choco @('uninstall', 'windowssetupdoctor', '--yes', '--no-progress')
+          Assert-Uninstalled
+          Write-Host 'Chocolatey release packaging and Windows x64 fresh install, upgrade and uninstall passed.'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: chocolatey-windowssetupdoctor-1.0.0
+          path: ${{ runner.temp }}/choco-check/feed/windowssetupdoctor.1.0.0.nupkg
+          if-no-files-found: error
+          retention-days: 14

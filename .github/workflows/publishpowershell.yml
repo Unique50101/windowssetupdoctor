@@ -1,0 +1,85 @@
+name: Prepare and publish PowerShell module
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publishpowershell.yml']
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the tested WindowsSetupDoctor 1.0.0 to PowerShell Gallery
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+concurrency:
+  group: windowssetupdoctor-powershellgallery
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'Unique50101/windowssetupdoctor' && github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: d43332e14c012a8e534d2a1255072c49777f458b
+          persist-credentials: false
+      - name: Pack and install in a clean PowerShell session
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $stage = Join-Path $env:RUNNER_TEMP 'WindowsSetupDoctor'
+          $dist = Join-Path $env:RUNNER_TEMP 'psgallery-dist'
+          Copy-Item -Recurse 'packages/powershell/WindowsSetupDoctor' $stage
+          Copy-Item 'LICENSE' $stage
+          $null = New-Item -ItemType Directory $dist
+          $manifest = Join-Path $stage 'WindowsSetupDoctor.psd1'
+          if ((Test-ModuleManifest $manifest).Version -ne [version]'1.0.0') { throw 'Unexpected module version' }
+          Publish-PSResource -Path $stage -DestinationPath $dist
+          $pkg = Join-Path $dist 'WindowsSetupDoctor.1.0.0.nupkg'
+          if (!(Test-Path -LiteralPath $pkg)) { throw 'PowerShell package not found' }
+          Register-PSResourceRepository -Name DoctorSmoke -Uri $dist -Trusted
+          Install-PSResource -Name WindowsSetupDoctor -Version '1.0.0' -Scope CurrentUser -Repository DoctorSmoke
+          $module = Import-Module -Name WindowsSetupDoctor -RequiredVersion '1.0.0' -PassThru
+          foreach ($command in @('Invoke-WindowsSetupDoctor','Read-WindowsSetupDoctorReport')) {
+            if (!$module.ExportedCommands.ContainsKey($command)) { throw "Missing export: $command" }
+          }
+          $fixture = Join-Path $env:RUNNER_TEMP 'wsd-gallery-smoke.json'
+          Set-Content -LiteralPath $fixture -Value '{"schemaVersion":1,"workspace":"redacted","platform":"windows","findings":[]}'
+          if ((Read-WindowsSetupDoctorReport -LiteralPath $fixture).schemaVersion -ne 1) { throw 'Report read failed' }
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $pkg).Hash
+          Set-Content -LiteralPath (Join-Path $dist 'SHA256.txt') -Value $hash -Encoding ascii
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: windowssetupdoctor-powershell-1.0.0
+          path: ${{ runner.temp }}/psgallery-dist/*
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 7
+    environment:
+      name: powershellgallery
+      url: https://www.powershellgallery.com/packages/WindowsSetupDoctor/1.0.0
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: windowssetupdoctor-powershell-1.0.0
+          path: dist
+      - name: Publish only the tested WindowsSetupDoctor package
+        shell: pwsh
+        env:
+          PSGALLERY_API_KEY: ${{ secrets.PSGALLERY_API_KEY }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (!$env:PSGALLERY_API_KEY) { throw 'Missing the WindowsSetupDoctor publishing key' }
+          $pkg = 'dist/WindowsSetupDoctor.1.0.0.nupkg'
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $pkg).Hash
+          if ($hash -ne (Get-Content dist/SHA256.txt -Raw).Trim()) { throw 'Package checksum mismatch' }
+          Publish-PSResource -NupkgPath $pkg -Repository PSGallery -ApiKey $env:PSGALLERY_API_KEY

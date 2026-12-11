@@ -15,4 +15,4 @@ The scan looks at the VS Code extension host environment, which can differ from 
 
 From the repository root, run the native Go build for the target architecture and stage the binary as **extension/bin/windowssetupdoctor.exe**. The binary must be built from this release's source; never substitute a binary from another release. From **extension**, run **npm test** and package with **npx @vscode/vsce package --target win32-x64 --no-dependencies** or the equivalent **win32-arm64** target. A Windows Extension Development Host and the correctly staged binary are needed for live editor verification.
 
-License: MIT · [Source, release assets, and issues](https://github.com/Unique50101/windowssetupdoctor)
+License: MIT · [Source, release assets, and issues](https://github.com/uniqueopensource/windowssetupdoctor)

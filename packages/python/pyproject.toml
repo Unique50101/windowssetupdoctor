@@ -19,8 +19,8 @@ classifiers = [
 dependencies = []
 
 [project.urls]
-Homepage = "https://github.com/Unique50101/windowssetupdoctor"
-Issues = "https://github.com/Unique50101/windowssetupdoctor/issues"
+Homepage = "https://github.com/uniqueopensource/windowssetupdoctor"
+Issues = "https://github.com/uniqueopensource/windowssetupdoctor/issues"
 
 [project.scripts]
 windowssetupdoctorpy = "windows_setup_doctor.__main__:main"

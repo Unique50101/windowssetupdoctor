@@ -1,15 +1,15 @@
 {
   "version": "1.0.0",
   "description": "Read-only diagnostics for Python and Node.js setup problems on Windows.",
-  "homepage": "https://github.com/Unique50101/windowssetupdoctor",
+  "homepage": "https://github.com/uniqueopensource/windowssetupdoctor",
   "license": "MIT",
   "architecture": {
     "64bit": {
-      "url": "https://github.com/Unique50101/windowssetupdoctor/releases/download/v1.0.0/windowssetupdoctor.windows.x64.zip",
+      "url": "https://github.com/uniqueopensource/windowssetupdoctor/releases/download/v1.0.0/windowssetupdoctor.windows.x64.zip",
       "hash": "5bf508c06143583f3c6af311f5133311b06854fc903cf722bed8e1c9fb3f2b3e"
     },
     "arm64": {
-      "url": "https://github.com/Unique50101/windowssetupdoctor/releases/download/v1.0.0/windowssetupdoctor.windows.arm64.zip",
+      "url": "https://github.com/uniqueopensource/windowssetupdoctor/releases/download/v1.0.0/windowssetupdoctor.windows.arm64.zip",
       "hash": "55b9719747250292344eaba7d99b6da3108c3417914baf50ac95a65f641d7c15"
     }
   },

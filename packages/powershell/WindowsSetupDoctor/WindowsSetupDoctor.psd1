@@ -15,8 +15,8 @@
     PrivateData = @{
         PSData = @{
             Tags = @('Windows', 'Diagnostics', 'Development', 'VSCode')
-            ProjectUri = 'https://github.com/Unique50101/windowssetupdoctor'
-            LicenseUri = 'https://github.com/Unique50101/windowssetupdoctor/blob/main/LICENSE'
+            ProjectUri = 'https://github.com/uniqueopensource/windowssetupdoctor'
+            LicenseUri = 'https://github.com/uniqueopensource/windowssetupdoctor/blob/main/LICENSE'
         }
     }
 }

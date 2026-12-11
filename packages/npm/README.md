@@ -1,6 +1,6 @@
 # Windows Setup Doctor for Node.js
 
-Use the [Windows Setup Doctor](https://github.com/Unique50101/windowssetupdoctor) scan in Node programs, or read saved reports on any platform. The scanner reads local configuration and reports suggestions without applying them. Report data can include local paths. Review before sharing.
+Use the [Windows Setup Doctor](https://github.com/uniqueopensource/windowssetupdoctor) scan in Node programs, or read saved reports on any platform. The scanner reads local configuration and reports suggestions without applying them. Report data can include local paths. Review before sharing.
 
 ```js
 import { readFileSync } from 'node:fs';

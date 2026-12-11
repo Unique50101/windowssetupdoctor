@@ -8,7 +8,7 @@ Windows Setup Doctor compares the project requirements with the Python, pip, Nod
 
 For example, a virtual environment picked in the editor and a different Python found on PATH can explain why a package shows up in one place and not the other. The report shows what it actually found and suggests what to check next.
 
-**First time here?** Follow the [VS Code and PowerShell troubleshooting walkthrough](https://dev.to/kphanindrareddy/when-vs-code-and-powershell-use-different-python-interpreters-on-windows-4ola). If you try the tool, share what it caught or missed in the [1.0.0 feedback thread](https://github.com/Unique50101/windowssetupdoctor/discussions/1).
+**First time here?** Follow the [VS Code and PowerShell troubleshooting walkthrough](https://dev.to/kphanindrareddy/when-vs-code-and-powershell-use-different-python-interpreters-on-windows-4ola). If you try the tool, share what it caught or missed in the [1.0.0 feedback thread](https://github.com/uniqueopensource/windowssetupdoctor/discussions/1).
 
 ## Use it
 
@@ -26,9 +26,9 @@ The same ZIP includes `WindowsSetupDoctorApp.exe`. Keep it beside the CLI and do
 - **Open VSX:** the Windows x64 and ARM64 builds of 1.0.0 have been submitted and are awaiting publisher namespace verification. Use the VS Code Marketplace or the GitHub VSIX downloads in the meantime.
 - **PyPI:** install the [Python adapter](https://pypi.org/project/windowssetupdoctor/) with `python -m pip install windowssetupdoctor`. To run a scan, supply a trusted native Windows executable separately.
 - **PowerShell Gallery:** install the [PowerShell 7.2+ module](https://www.powershellgallery.com/packages/WindowsSetupDoctor/1.0.0) with `Install-Module -Name WindowsSetupDoctor -RequiredVersion 1.0.0 -Scope CurrentUser`. To scan, supply the trusted native Windows executable separately.
-- **Scoop:** add the public UniqueOSS bucket with `scoop bucket add uniqueossdoctor https://github.com/Unique50101/windowssetupdoctor` and install with `scoop install uniqueossdoctor/windowssetupdoctor`.
+- **Scoop:** add the public UniqueOSS bucket with `scoop bucket add uniqueossdoctor https://github.com/uniqueopensource/windowssetupdoctor` and install with `scoop install uniqueossdoctor/windowssetupdoctor`.
 
-[Download the stable 1.0.0 release](https://github.com/Unique50101/windowssetupdoctor/releases/tag/v1.0.0) or see the [distribution guide](docs/distribution.md). The [WinGet submission](https://github.com/microsoft/winget-pkgs/pull/501643) is under review.
+[Download the stable 1.0.0 release](https://github.com/uniqueopensource/windowssetupdoctor/releases/tag/v1.0.0) or see the [distribution guide](docs/distribution.md). The [WinGet submission](https://github.com/microsoft/winget-pkgs/pull/501643) is under review.
 
 ## What to expect
 
@@ -52,14 +52,14 @@ The executable targets local Windows machines. A non-Windows build is useful for
 
 ## Project
 
-Maintained by [UniqueOSS](https://uniqueoss.com/). [Report a problem](https://github.com/Unique50101/windowssetupdoctor/issues) with a redacted report and the Windows, VS Code, and tool versions you tested. Licensed under the [MIT License](LICENSE).
+Maintained by [UniqueOSS](https://uniqueoss.com/). [Report a problem](https://github.com/uniqueopensource/windowssetupdoctor/issues) with a redacted report and the Windows, VS Code, and tool versions you tested. Licensed under the [MIT License](LICENSE).
 
 ## Use in GitHub Actions
 
 On a Windows runner, after checking out the project, use the [GitHub Marketplace Action](https://github.com/marketplace/actions/windows-setup-doctor-by-uniqueoss) with redacted output.
 
 ```yaml
-- uses: Unique50101/windowssetupdoctor@v1.0.0
+- uses: uniqueopensource/windowssetupdoctor@v1.0.0
   id: setup-doctor
   with:
     fail-on: warning

@@ -8,11 +8,11 @@
   "icon": "media/icon.png",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Unique50101/windowssetupdoctor.git",
+    "url": "https://github.com/uniqueopensource/windowssetupdoctor.git",
     "directory": "extension"
   },
-  "homepage": "https://github.com/Unique50101/windowssetupdoctor",
-  "bugs": { "url": "https://github.com/Unique50101/windowssetupdoctor/issues" },
+  "homepage": "https://github.com/uniqueopensource/windowssetupdoctor",
+  "bugs": { "url": "https://github.com/uniqueopensource/windowssetupdoctor/issues" },
   "engines": { "vscode": "^1.85.0" },
   "categories": ["Other"],
   "keywords": ["windows", "setup", "python", "node", "path", "diagnostics"],

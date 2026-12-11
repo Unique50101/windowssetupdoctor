@@ -1,6 +1,6 @@
 # Windows Setup Doctor Python SDK
 
-Read reports produced by the [Windows Setup Doctor](https://github.com/Unique50101/windowssetupdoctor) or run a local scanner from Python. This zero-dependency SDK does not download a native executable. It can find an installed copy on the Windows PATH (outside the project), or use the absolute path you pass. For a broken Python setup, use the standalone Windows build instead.
+Read reports produced by the [Windows Setup Doctor](https://github.com/uniqueopensource/windowssetupdoctor) or run a local scanner from Python. This zero-dependency SDK does not download a native executable. It can find an installed copy on the Windows PATH (outside the project), or use the absolute path you pass. For a broken Python setup, use the standalone Windows build instead.
 
 ```python
 from windows_setup_doctor import load_report, scan

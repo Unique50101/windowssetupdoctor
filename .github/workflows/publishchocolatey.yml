@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   verify:
-    if: github.ref == 'refs/heads/main' && github.repository == 'Unique50101/windowssetupdoctor'
+    if: github.ref == 'refs/heads/main' && github.repository == 'uniqueopensource/windowssetupdoctor'
     runs-on: windows-latest
     timeout-minutes: 7
     steps:
@@ -27,7 +27,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          gh run download 48472340563 --repo Unique50101/windowssetupdoctor --name chocolatey-windowssetupdoctor-1.0.0 --dir verified
+          gh run download 48472340563 --repo uniqueopensource/windowssetupdoctor --name chocolatey-windowssetupdoctor-1.0.0 --dir verified
           if ($LASTEXITCODE -ne 0) { throw 'Could not download the verified Chocolatey artifact' }
           $pkg = 'verified/windowssetupdoctor.1.0.0.nupkg'
           if ((Get-FileHash -Algorithm SHA256 -LiteralPath $pkg).Hash -ne 'a5aede027a40b39238e44c243ebf22435d8d8566fa137945262b5044b6c6de9f') { throw 'Chocolatey package hash mismatch' }

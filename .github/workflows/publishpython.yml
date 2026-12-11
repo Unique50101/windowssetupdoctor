@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   build:
-    if: github.ref == 'refs/heads/main' && github.repository == 'Unique50101/windowssetupdoctor'
+    if: github.ref == 'refs/heads/main' && github.repository == 'uniqueopensource/windowssetupdoctor'
     runs-on: ubuntu-latest
     timeout-minutes: 7
     steps:

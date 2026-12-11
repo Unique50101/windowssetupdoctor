@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   build:
-    if: github.repository == 'Unique50101/windowssetupdoctor' && github.ref == 'refs/heads/main'
+    if: github.repository == 'uniqueopensource/windowssetupdoctor' && github.ref == 'refs/heads/main'
     runs-on: windows-latest
     timeout-minutes: 10
     steps:

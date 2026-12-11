@@ -77,7 +77,7 @@ jobs:
           retention-days: 14
 
   publish-github:
-    if: github.event_name == 'workflow_dispatch' && inputs.publish_release && github.ref == 'refs/heads/main' && github.repository == 'Unique50101/windowssetupdoctor'
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_release && github.ref == 'refs/heads/main' && github.repository == 'uniqueopensource/windowssetupdoctor'
     needs: windows
     runs-on: windows-2025
     timeout-minutes: 7

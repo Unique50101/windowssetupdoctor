@@ -139,6 +139,12 @@ def write_chocolatey(
 </package>
 """
     (directory / "windowssetupdoctor.nuspec").write_text(metadata, encoding="utf-8")
+    # Chocolatey's validator examines download call sites. Pair each literal URL
+    # with its literal digest instead of resolving them through branch variables.
+    install_zip = (
+        "Install-ChocolateyZipPackage -PackageName 'windowssetupdoctor' -Url '{url}' "
+        "-Checksum '{hash}' -ChecksumType 'sha256' -UnzipLocation $destination"
+    )
     content = f"""$ErrorActionPreference = 'Stop'
 # Chocolatey can invoke x64 PowerShell on Windows on Arm. Query the Windows
 # processor provider rather than trusting the emulated process environment.
@@ -150,19 +156,16 @@ $platformArchitectures = @(Get-CimInstance -ClassName Win32_Processor -Property 
 if ($platformArchitectures.Count -ne 1) {{
     throw 'Could not identify a single native Windows processor architecture.'
 }}
+$destination = Split-Path -Parent $MyInvocation.MyCommand.Definition
 switch ($platformArchitectures[0]) {{
     9 {{
-        $assetUrl = '{archives["x64"]["url"]}'
-        $assetHash = '{archives["x64"]["hash"]}'
+        {install_zip.format_map(archives["x64"])}
     }}
     12 {{
-        $assetUrl = '{archives["arm64"]["url"]}'
-        $assetHash = '{archives["arm64"]["hash"]}'
+        {install_zip.format_map(archives["arm64"])}
     }}
     default {{ throw 'Windows Setup Doctor requires x64 or Arm64 Windows.' }}
 }}
-Install-ChocolateyZipPackage -PackageName 'windowssetupdoctor' -Url $assetUrl `
-    -Checksum $assetHash -ChecksumType 'sha256' -UnzipLocation (Split-Path -Parent $MyInvocation.MyCommand.Definition)
 """
     (tools / "chocolateyinstall.ps1").write_text(content, encoding="utf-8")
 

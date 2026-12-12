@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: Submit verified Windows Setup Doctor 1.0.0 to Chocolatey
+        description: Resubmit the corrected Windows Setup Doctor 1.0.0 to Chocolatey
         type: boolean
         default: false
 
@@ -17,20 +17,28 @@ concurrency:
 
 jobs:
   verify:
-    if: github.ref == 'refs/heads/main' && github.repository == 'Unique50101/windowssetupdoctor'
+    if: github.ref == 'refs/heads/main' && github.repository == 'uniqueopensource/windowssetupdoctor'
     runs-on: windows-latest
     timeout-minutes: 7
     steps:
-      - name: Download and verify the original Windows-tested package
+      - name: Check the native test run and verify the exact package
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          gh run download 48472340563 --repo Unique50101/windowssetupdoctor --name chocolatey-windowssetupdoctor-1.0.0 --dir verified
+          $originJson = gh api repos/uniqueopensource/windowssetupdoctor/actions/runs/48929451062
+          if ($LASTEXITCODE -ne 0) { throw 'Could not read the native Windows workflow result' }
+          $origin = $originJson | ConvertFrom-Json
+          if ($origin.status -ne 'completed' -or $origin.conclusion -ne 'success' -or
+              $origin.head_sha -ne 'ae871670303c2f4063ebffda7765b23759646fa9' -or
+              $origin.event -ne 'push' -or $origin.head_branch -ne 'release-validation/chocolatey') {
+            throw 'The exact native Windows verification run did not pass'
+          }
+          gh run download 48929451062 --repo uniqueopensource/windowssetupdoctor --name chocolatey-windowssetupdoctor-1.0.0 --dir verified
           if ($LASTEXITCODE -ne 0) { throw 'Could not download the verified Chocolatey artifact' }
           $pkg = 'verified/windowssetupdoctor.1.0.0.nupkg'
-          if ((Get-FileHash -Algorithm SHA256 -LiteralPath $pkg).Hash -ne 'a5aede027a40b39238e44c243ebf22435d8d8566fa137945262b5044b6c6de9f') { throw 'Chocolatey package hash mismatch' }
+          if ((Get-FileHash -Algorithm SHA256 -LiteralPath $pkg).Hash -ne 'c30e5e8653865bcf52f40056121e1a394577002df486bee05101905332540817') { throw 'Chocolatey package hash mismatch' }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: verified-chocolatey-1.0.0
@@ -56,6 +64,6 @@ jobs:
           $ErrorActionPreference = 'Stop'
           if (!$env:CHOCOLATEY_API_KEY) { throw 'Chocolatey publishing credential is missing' }
           $pkg = 'verified/windowssetupdoctor.1.0.0.nupkg'
-          if ((Get-FileHash -Algorithm SHA256 -LiteralPath $pkg).Hash -ne 'a5aede027a40b39238e44c243ebf22435d8d8566fa137945262b5044b6c6de9f') { throw 'Chocolatey package hash mismatch' }
+          if ((Get-FileHash -Algorithm SHA256 -LiteralPath $pkg).Hash -ne 'c30e5e8653865bcf52f40056121e1a394577002df486bee05101905332540817') { throw 'Chocolatey package hash mismatch' }
           choco push $pkg --source 'https://push.chocolatey.org/' --api-key $env:CHOCOLATEY_API_KEY
           if ($LASTEXITCODE -ne 0) { throw "Chocolatey submission failed with exit code $LASTEXITCODE" }
